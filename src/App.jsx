@@ -7,7 +7,42 @@ import {
 
 const STORAGE_KEY = "smart-averager-watchlist-v1";
 const DEFAULT_SYMBOLS = ["RELIANCE", "TATASTEEL", "INFY"];
-const PROXY = "https://api.allorigins.win/raw?url=";
+const STORAGE_KEY = "smart-averager-watchlist-v1";
+const DEFAULT_SYMBOLS = ["RELIANCE", "TATASTEEL", "INFY"];
+
+// Common NSE listings for quick search. Users can still type any valid NSE ticker.
+const NSE_COMPANIES = [
+  ["RELIANCE", "Reliance Industries"], ["TCS", "Tata Consultancy Services"],
+  ["HDFCBANK", "HDFC Bank"], ["ICICIBANK", "ICICI Bank"], ["INFY", "Infosys"],
+  ["ITC", "ITC"], ["TATAMOTORS", "Tata Motors"], ["TATASTEEL", "Tata Steel"],
+  ["SBIN", "State Bank of India"], ["BHARTIARTL", "Bharti Airtel"],
+  ["LT", "Larsen & Toubro"], ["AXISBANK", "Axis Bank"], ["KOTAKBANK", "Kotak Mahindra Bank"],
+  ["HINDUNILVR", "Hindustan Unilever"], ["BAJFINANCE", "Bajaj Finance"],
+  ["MARUTI", "Maruti Suzuki"], ["SUNPHARMA", "Sun Pharma"], ["TITAN", "Titan Company"],
+  ["WIPRO", "Wipro"], ["HCLTECH", "HCL Technologies"], ["NTPC", "NTPC"],
+  ["POWERGRID", "Power Grid"], ["ONGC", "ONGC"], ["COALINDIA", "Coal India"],
+  ["TATACONSUM", "Tata Consumer Products"], ["ASIANPAINT", "Asian Paints"],
+  ["ULTRACEMCO", "UltraTech Cement"], ["JSWSTEEL", "JSW Steel"], ["ADANIENT", "Adani Enterprises"],
+  ["ADANIPORTS", "Adani Ports"], ["BAJAJFINSV", "Bajaj Finserv"], ["HINDALCO", "Hindalco"],
+  ["TECHM", "Tech Mahindra"], ["INDUSINDBK", "IndusInd Bank"], ["DRREDDY", "Dr Reddys Laboratories"],
+  ["CIPLA", "Cipla"], ["DIVISLAB", "Divis Laboratories"], ["GRASIM", "Grasim Industries"],
+  ["BPCL", "Bharat Petroleum"], ["IOC", "Indian Oil"], ["EICHERMOT", "Eicher Motors"],
+  ["HEROMOTOCO", "Hero MotoCorp"], ["BAJAJ-AUTO", "Bajaj Auto"], ["M&M", "Mahindra & Mahindra"],
+  ["NESTLEIND", "Nestle India"], ["BRITANNIA", "Britannia Industries"], ["APOLLOHOSP", "Apollo Hospitals"],
+  ["BEL", "Bharat Electronics"], ["HAL", "Hindustan Aeronautics"], ["TRENT", "Trent"],
+  ["ZOMATO", "Eternal (formerly Zomato)"], ["DMART", "Avenue Supermarts"], ["IRCTC", "IRCTC"],
+  ["PNB", "Punjab National Bank"], ["BANKBARODA", "Bank of Baroda"], ["CANBK", "Canara Bank"],
+  ["IDFCFIRSTB", "IDFC First Bank"], ["FEDERALBNK", "Federal Bank"], ["YESBANK", "Yes Bank"],
+  ["PFC", "Power Finance Corporation"], ["RECLTD", "REC"], ["IRFC", "Indian Railway Finance Corporation"],
+  ["VEDL", "Vedanta"], ["SAIL", "Steel Authority of India"], ["NMDC", "NMDC"],
+  ["GAIL", "GAIL India"], ["DLF", "DLF"], ["GODREJCP", "Godrej Consumer Products"],
+  ["PIDILITIND", "Pidilite Industries"], ["DABUR", "Dabur India"], ["INDIGO", "InterGlobe Aviation"],
+  ["TVSMOTOR", "TVS Motor"], ["ASHOKLEY", "Ashok Leyland"], ["BHEL", "BHEL"],
+  ["JINDALSTEL", "Jindal Steel"], ["SHRIRAMFIN", "Shriram Finance"], ["MOTHERSON", "Samvardhana Motherson"],
+  ["POLICYBZR", "PB Fintech"], ["PAYTM", "One 97 Communications"], ["NYKAA", "FSN E-Commerce"],
+  ["BIOCON", "Biocon"], ["LUPIN", "Lupin"], ["AUROPHARMA", "Aurobindo Pharma"],
+  ["TORNTPHARM", "Torrent Pharmaceuticals"], ["MAXHEALTH", "Max Healthcare"]
+];
 
 function readSavedSymbols() {
   try {
@@ -27,12 +62,12 @@ const dateLabel = (value) => value
   : "—";
 
 async function fetchStock(symbol) {
-  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}.NS?range=1y&interval=1d`;
-  const response = await fetch(PROXY + encodeURIComponent(yahooUrl));
-  if (!response.ok) throw new Error(`Data request failed (${response.status})`);
-  const json = await response.json();
-  const result = json?.chart?.result?.[0];
-  if (!result) throw new Error(json?.chart?.error?.description || "No NSE data returned. Check the symbol and try again.");
+  // Same-origin Vercel function avoids browser CORS restrictions from Yahoo Finance.
+  const response = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `Market data request failed (${response.status})`);
+  const result = payload?.chart?.result?.[0];
+  if (!result) throw new Error(payload?.chart?.error?.description || "No NSE data returned. Check the ticker and try again.");
 
   const timestamps = result.timestamp || [];
   const quote = result.indicators?.quote?.[0] || {};
@@ -257,7 +292,7 @@ export default function App() {
           <form onSubmit={addSymbol} className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Enter NSE symbol (e.g. RELIANCE)" className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+              <input list="nse-company-options" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Search company or enter NSE symbol" autoComplete="off" className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" /><datalist id="nse-company-options">{NSE_COMPANIES.map(([symbol, company]) => <option key={symbol} value={symbol}>{company}</option>)}</datalist>
             </div>
             <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2c3e50] px-5 py-3 text-sm font-bold text-white hover:bg-[#1d2c3a]"><Plus size={17} />Add stock</button>
           </form>
