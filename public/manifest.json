@@ -1,0 +1,13 @@
+{
+  "name": "Smart Averager Monitor",
+  "short_name": "Smart Averager",
+  "description": "A personal stock recovery and cumulative-average monitor.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#182b45",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
